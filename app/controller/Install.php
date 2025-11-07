@@ -85,4 +85,21 @@ class Install extends BaseController
         return view();
     }
 
+    public function addIpField()
+    {
+        if (!file_exists(app()->getRootPath() . '.env')) {
+            return '请先完成安装';
+        }
+        
+        // 检查字段是否已经存在
+        $fieldExists = Db::query("SHOW COLUMNS FROM dnsmgr_log LIKE 'ip'");
+        if (empty($fieldExists)) {
+            // 添加ip字段
+            Db::execute("ALTER TABLE dnsmgr_log ADD COLUMN ip VARCHAR(45) NOT NULL DEFAULT '' AFTER addtime");
+            return 'IP字段添加成功';
+        } else {
+            return 'IP字段已经存在';
+        }
+    }
+
 }

@@ -163,6 +163,8 @@ class User extends BaseController
         $uid = input('post.uid', null, 'trim');
         $kw = input('post.kw', null, 'trim');
         $domain = input('post.domain', null, 'trim');
+        $start_time = input('post.start_time', null, 'trim');
+        $end_time = input('post.end_time', null, 'trim');
         $offset = input('post.offset/d');
         $limit = input('post.limit/d');
 
@@ -180,9 +182,73 @@ class User extends BaseController
         if (!empty($domain)) {
             $select->where('domain', $domain);
         }
+        if (!empty($start_time)) {
+            $select->where('addtime', '>=', $start_time);
+        }
+        if (!empty($end_time)) {
+            $select->where('addtime', '<=', $end_time);
+        }
         $total = $select->count();
         $rows = $select->order('id', 'desc')->limit($offset, $limit)->select();
 
         return json(['total' => $total, 'rows' => $rows]);
+    }
+
+    public function log_export()
+    {
+        $uid = input('get.uid/d', 0);
+        $kw = input('get.kw', null, 'trim');
+        $domain = input('get.domain', null, 'trim');
+        $start_time = input('get.start_time', null, 'trim');
+        $end_time = input('get.end_time', null, 'trim');
+
+        $select = Db::name('log');
+        if (request()->user['level'] != 2) {
+            $select->where('uid', request()->user['id']);
+        } else {
+            if ($uid) {
+                $select->where('uid', $uid);
+            }
+        }
+        if (!empty($kw)) {
+            $select->whereLike('action|data', '%' . $kw . '%');
+        }
+        if (!empty($domain)) {
+            $select->where('domain', $domain);
+        }
+        if (!empty($start_time)) {
+            $select->where('addtime', '>=', $start_time);
+        }
+        if (!empty($end_time)) {
+            $select->where('addtime', '<=', $end_time);
+        }
+        $logs = $select->order('id', 'desc')->select();
+
+        // 生成CSV内容
+        $csv_content = "操作时间,账号,模块,操作内容,IP地址\n";
+        foreach ($logs as $log) {
+            $account = $log['uid'] == 0 ? '管理员' : $log['uid'];
+            $module = '域名管理'; // 根据实际情况调整模块名称
+            $action_content = $log['action'] . ' ' . $log['data'];
+            
+            // 转义CSV特殊字符
+            $addtime = str_replace(',', '，', $log['addtime']);
+            $account = str_replace(',', '，', $account);
+            $module = str_replace(',', '，', $module);
+            $action_content = str_replace(',', '，', $action_content);
+            $ip = str_replace(',', '，', $log['ip']);
+            
+            $csv_content .= "{$addtime},{$account},{$module},{$action_content},{$ip}\n";
+        }
+
+        // 设置响应头
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename=操作日志_' . date('Y-m-d_H-i-s') . '.csv');
+        header('Pragma: no-cache');
+        header('Expires: 0');
+
+        // 输出CSV内容
+        echo $csv_content;
+        exit;
     }
 }

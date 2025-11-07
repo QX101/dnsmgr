@@ -80,6 +80,7 @@ CREATE TABLE `dnsmgr_log` (
   `domain` varchar(255) NOT NULL DEFAULT '',
   `data` varchar(500) DEFAULT NULL,
   `addtime` datetime NOT NULL,
+  `ip` varchar(45) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`),
   KEY `uid` (`uid`),
   KEY `domain` (`domain`)
