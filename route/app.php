@@ -20,6 +20,7 @@ Route::pattern([
 
 Route::any('/install', 'install/index')
 ->middleware(ViewOutput::class);
+Route::get('/install/addipfield', 'install/addIpField');
 
 Route::any('/login', 'auth/login')->middleware(SessionInit::class)
 ->middleware(ViewOutput::class);
@@ -45,6 +46,7 @@ Route::group(function () {
     
     Route::post('/log/data', 'user/log_data');
     Route::get('/log', 'user/log');
+    Route::get('/log/export', 'user/log_export');
 
     Route::post('/account/data', 'domain/account_data');
     Route::post('/account/op', 'domain/account_op');
